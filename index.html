@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Google Maps Review - Smart QR & NFC</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Sans Fallback via Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body { 
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f8f9fa;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Google Spinner Animation */
+        @keyframes google-spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .google-spinner {
+            animation: google-spin 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+
+        /* Subtle Google Card Shadow */
+        .google-card {
+            box-shadow: 0 1px 3px 0 rgba(60,64,67,0.15), 0 4px 8px 3px rgba(60,64,67,0.1);
+        }
+
+        /* Custom Input Focus Effect */
+        .g-input:focus {
+            border-color: #1a73e8;
+            box-shadow: 0 0 0 3px rgba(26,115,232,0.15);
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col justify-between selection:bg-blue-100 selection:text-blue-700">
+
+    <!-- Header Google Style -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+            <a href="?" class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center shadow-sm">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+                        <circle fill="#FFFFFF" cx="12" cy="9" r="3"/>
+                        <path fill="#EA4335" d="M12 6a3 3 0 0 0-3 3c0 .41.09.79.24 1.14L12 6z"/>
+                        <path fill="#FBBC04" d="M12 12a3 3 0 0 0 3-3c0-.41-.09-.79-.24-1.14L12 12z"/>
+                        <path fill="#34A853" d="M9.24 10.14A3 3 0 0 0 12 12V6a3 3 0 0 0-2.76 4.14z"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1">
+                        <span class="font-bold text-base tracking-tight text-slate-900 leading-none">Google</span>
+                        <span class="font-medium text-base text-slate-600 leading-none">Maps Review</span>
+                    </div>
+                    <p class="text-[10px] text-slate-500 font-medium">Smart QR & NFC Router</p>
+                </div>
+            </a>
+            
+            <div id="nav-tag-badge" class="hidden items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-blue-50 border border-blue-200 text-blue-700 font-semibold">
+                <i data-lucide="tag" class="w-3 h-3 text-[#1a73e8]"></i>
+                <span class="font-mono text-slate-900 text-[11px]" id="current-tag-id-display">--</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama Mobile First -->
+    <main class="flex-1 max-w-md w-full mx-auto px-4 py-6 flex flex-col justify-center">
+
+        <!-- LOADING STATE -->
+        <div id="view-loading" class="flex flex-col items-center justify-center text-center space-y-4 py-16">
+            <div class="w-10 h-10 border-4 border-slate-200 border-t-[#1a73e8] border-r-[#ea4335] border-b-[#fbbc04] border-l-[#34a853] rounded-full google-spinner"></div>
+            <p class="text-xs text-slate-600 font-medium">Memeriksa status Tag...</p>
+        </div>
+
+        <!-- VIEW 1: Customer Auto-Redirect (Scan Selanjutnya) -->
+        <div id="view-redirect" class="hidden space-y-5 text-center">
+            <div class="bg-white rounded-3xl p-6 border border-slate-200 google-card space-y-5">
+                
+                <!-- Graphic Bintang -->
+                <div class="relative w-20 h-20 mx-auto flex items-center justify-center">
+                    <div class="absolute inset-0 bg-blue-100/60 rounded-full animate-ping"></div>
+                    <div class="w-16 h-16 bg-gradient-to-tr from-[#1a73e8] to-[#34a853] rounded-full flex items-center justify-center text-white shadow-md relative z-10">
+                        <i data-lucide="star" class="w-8 h-8 fill-amber-300 text-amber-300"></i>
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <div class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-50 border border-emerald-200 rounded-full text-[11px] font-semibold text-emerald-700">
+                        <i data-lucide="check-circle-2" class="w-3 h-3 text-emerald-600"></i>
+                        <span>Tag Terverifikasi Resmi</span>
+                    </div>
+                    <h2 id="redirect-store-name" class="text-xl font-extrabold text-slate-900 pt-1">Nama Usaha Anda</h2>
+                    <p class="text-xs text-slate-500">Mengarahkan Anda langsung ke halaman ulasan Google Maps...</p>
+                </div>
+
+                <!-- 5 Bintang Visual -->
+                <div class="flex items-center justify-center gap-1 py-1">
+                    <i data-lucide="star" class="w-5 h-5 fill-[#fbbc04] text-[#fbbc04]"></i>
+                    <i data-lucide="star" class="w-5 h-5 fill-[#fbbc04] text-[#fbbc04]"></i>
+                    <i data-lucide="star" class="w-5 h-5 fill-[#fbbc04] text-[#fbbc04]"></i>
+                    <i data-lucide="star" class="w-5 h-5 fill-[#fbbc04] text-[#fbbc04]"></i>
+                    <i data-lucide="star" class="w-5 h-5 fill-[#fbbc04] text-[#fbbc04]"></i>
+                </div>
+
+                <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
+                    <p class="text-[11px] text-slate-600 font-medium">Jika halaman tidak otomatis berpindah, tekan tombol:</p>
+                    <a id="btn-manual-redirect" href="#" target="_blank" class="w-full py-3 px-4 bg-[#1a73e8] hover:bg-[#1557b0] text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                        <i data-lucide="external-link" class="w-4 h-4"></i>
+                        Buka Ulasan Google Maps
+                    </a>
+                </div>
+            </div>
+
+            <!-- Tombol Kelola -->
+            <div>
+                <button id="btn-open-login-modal" class="text-xs text-slate-500 hover:text-[#1a73e8] transition font-medium flex items-center justify-center gap-1 mx-auto py-2">
+                    <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                    Pemilik Usaha? Ubah Link Ulasan
+                </button>
+            </div>
+        </div>
+
+        <!-- VIEW 2: Setup Tag Baru (Scan Pertama Kali) -->
+        <div id="view-setup" class="hidden bg-white border border-slate-200 rounded-3xl p-6 google-card space-y-5">
+            <div class="flex h-1.5 w-full rounded-full overflow-hidden -mt-2">
+                <div class="w-1/4 bg-[#4285f4]"></div>
+                <div class="w-1/4 bg-[#ea4335]"></div>
+                <div class="w-1/4 bg-[#fbbc04]"></div>
+                <div class="w-1/4 bg-[#34a853]"></div>
+            </div>
+
+            <div class="text-center space-y-1">
+                <div class="w-10 h-10 bg-blue-50 border border-blue-100 text-[#1a73e8] rounded-xl flex items-center justify-center mx-auto mb-1">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <h2 class="text-lg font-bold text-slate-900">Aktivasi Tag Pertama Kali</h2>
+                <p class="text-xs text-slate-500">Lengkapi data usaha Anda untuk mengaktifkan ulasan.</p>
+            </div>
+
+            <form id="form-setup" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">ID Tag Ini</label>
+                    <input type="text" id="setup-tag-id" readonly class="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-300 text-slate-500 rounded-xl text-xs font-mono cursor-not-allowed">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Tempat / No. Meja</label>
+                    <input type="text" id="setup-store-name" placeholder="Contoh: Kopi Kenangan - Meja 05" required
+                        class="w-full px-3.5 py-2.5 bg-white border border-slate-300 g-input text-slate-900 rounded-xl text-xs outline-none transition">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Link Ulasan Google Maps</label>
+                    <input type="url" id="setup-review-url" placeholder="https://g.page/r/xxxx/review" required
+                        class="w-full px-3.5 py-2.5 bg-white border border-slate-300 g-input text-slate-900 rounded-xl text-xs outline-none transition">
+                    <p class="text-[10px] text-slate-500 mt-1">Pengunjung selanjutnya akan langsung otomatis diarahkan ke link ini.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Buat Sandi Tag</label>
+                    <input type="password" id="setup-password" placeholder="Minimal 4 karakter" minlength="4" required
+                        class="w-full px-3.5 py-2.5 bg-white border border-slate-300 g-input text-slate-900 rounded-xl text-xs outline-none transition">
+                    <p class="text-[10px] text-slate-500 mt-1">Sandi ini digunakan jika Anda ingin mengubah link ulasan di kemudian hari.</p>
+                </div>
+
+                <button type="submit" id="btn-save-setup" class="w-full py-3 bg-[#1e8e3e] hover:bg-[#137333] text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 pt-3">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                    Simpan & Aktifkan Tag Ini
+                </button>
+            </form>
+        </div>
+
+        <!-- VIEW 3: Direct User Form (Buka Web Tanpa ?tag=) -->
+        <div id="view-user-direct" class="hidden space-y-5">
+            
+            <!-- Card Form Lookup ID & Sandi -->
+            <div class="bg-white border border-slate-200 rounded-3xl p-6 google-card space-y-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 text-[#1a73e8] flex items-center justify-center shrink-0">
+                        <i data-lucide="settings" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900">Kelola Link Review Anda</h2>
+                        <p class="text-[11px] text-slate-500">Masukkan ID Tag dan Sandi untuk mengedit ulasan</p>
+                    </div>
+                </div>
+
+                <form id="form-tag-lookup" class="space-y-3 pt-1">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">ID Tag</label>
+                        <input type="text" id="lookup-tag-id" placeholder="Contoh: meja-01" required
+                            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 g-input text-slate-900 rounded-xl text-xs outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Sandi Tag</label>
+                        <input type="password" id="lookup-tag-password" placeholder="Sandi tag..." required
+                            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 g-input text-slate-900 rounded-xl text-xs outline-none transition">
+                    </div>
+
+                    <button type="submit" class="w-full py-3 bg-[#1a73e8] hover:bg-[#1557b0] text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm">
+                        <i data-lucide="search" class="w-4 h-4"></i> Buka Pengaturan Tag
+                    </button>
+                </form>
+            </div>
+
+            <!-- Daftar Tag Terdaftar di Device HP Ini (Hidden Secara Default) -->
+            <div id="container-saved-tags" class="hidden bg-white border border-slate-200 rounded-3xl p-5 google-card space-y-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                    <i data-lucide="smartphone" class="w-4 h-4 text-[#1a73e8]"></i> Tag Tersimpan di HP Ini
+                </h3>
+                <div id="user-saved-tags-list" class="space-y-2 max-h-48 overflow-y-auto text-xs">
+                    <p class="text-slate-400 italic text-center py-2">Belum ada tag yang dibuka di HP ini.</p>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 bg-white py-3 text-center text-[11px] text-slate-500">
+        Google Maps Review SmartTag Router
+    </footer>
+
+    <!-- MODAL 1: Login Sandi Tag -->
+    <div id="modal-login" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-3xl max-w-xs w-full p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <i data-lucide="key-round" class="w-4 h-4 text-[#fbbc04]"></i> Masukkan Sandi Tag
+                </h3>
+                <button id="btn-close-login" class="text-slate-400 hover:text-slate-700">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="form-login" class="space-y-3">
+                <div>
+                    <label class="block text-xs text-slate-600 mb-1">Sandi yang Anda buat saat registrasi:</label>
+                    <input type="password" id="input-verify-password" required placeholder="Masukkan Sandi..."
+                        class="w-full px-3.5 py-2.5 bg-white border border-slate-300 g-input text-slate-900 rounded-xl text-xs outline-none">
+                </div>
+
+                <button type="submit" class="w-full py-2.5 bg-[#1a73e8] hover:bg-[#1557b0] text-white font-bold text-xs rounded-xl transition">
+                    Verifikasi
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Edit Data Tag -->
+    <div id="modal-edit" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-4 h-4 text-[#1a73e8]"></i> Edit Pengaturan Tag
+                </h3>
+                <button id="btn-close-edit" class="text-slate-400 hover:text-slate-700">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="form-edit" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Tempat / Deskripsi</label>
+                    <input type="text" id="edit-store-name" required
+                        class="w-full px-3.5 py-2 bg-white border border-slate-300 g-input text-slate-900 rounded-xl text-xs outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Link Ulasan Google Maps Baru</label>
+                    <input type="url" id="edit-review-url" required
+                        class="w-full px-3.5 py-2 bg-white border border-slate-300 g-input text-slate-900 rounded-xl text-xs outline-none">
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                    <button type="button" id="btn-delete-tag" class="py-2.5 px-3 bg-red-50 hover:bg-red-100 text-[#ea4335] border border-red-200 font-semibold text-xs rounded-xl transition">
+                        Reset Tag
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 bg-[#1e8e3e] hover:bg-[#137333] text-white font-bold text-xs rounded-xl transition">
+                        Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div id="toast-content" class="px-4 py-2.5 rounded-full shadow-xl text-white text-xs font-semibold flex items-center gap-2 bg-slate-900">
+            <span id="toast-message">Notifikasi</span>
+        </div>
+    </div>
+
+    <!-- Firebase SDK & Logic -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+        import { getFirestore, doc, setDoc, getDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+        const MY_FIREBASE_CONFIG = {
+            apiKey: "AIzaSy_GANTI_DENGAN_API_KEY_FIREBASE_ANDA",
+            authDomain: "PROJECT_ID_ANDA.firebaseapp.com",
+            projectId: "PROJECT_ID_ANDA",
+            storageBucket: "PROJECT_ID_ANDA.firebasestorage.app",
+            messagingSenderId: "1234567890",
+            appId: "1:1234567890:web:abcdef123456"
+        };
+
+        const firebaseConfig = typeof __firebase_config !== 'undefined' 
+            ? JSON.parse(__firebase_config) 
+            : MY_FIREBASE_CONFIG;
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'smarttag-app';
+
+        let currentUser = null;
+        let currentTagData = null;
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const activeTagId = urlParams.get('tag');
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            lucide.createIcons();
+            
+            if (activeTagId) {
+                document.getElementById('nav-tag-badge').classList.remove('hidden');
+                document.getElementById('nav-tag-badge').classList.add('flex');
+                document.getElementById('current-tag-id-display').textContent = activeTagId;
+            }
+
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error("Auth error:", err);
+            }
+
+            onAuthStateChanged(auth, (user) => {
+                currentUser = user;
+                if (user) {
+                    initAppRouting();
+                }
+            });
+        });
+
+        async function initAppRouting() {
+            if (!activeTagId) {
+                showView('view-user-direct');
+                setupUserDirectForm();
+                return;
+            }
+
+            try {
+                const tagDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'tags', activeTagId.toLowerCase());
+                const tagSnap = await getDoc(tagDocRef);
+
+                if (tagSnap.exists()) {
+                    currentTagData = tagSnap.data();
+                    saveTagToDevice(currentTagData.tagId, currentTagData.storeName);
+                    renderRedirectView(currentTagData);
+                } else {
+                    renderSetupView(activeTagId);
+                }
+            } catch (error) {
+                console.error("Error fetching tag data:", error);
+                showToast("Gagal memuat status Tag.", "error");
+            }
+        }
+
+        function showView(viewId) {
+            ['view-loading', 'view-redirect', 'view-setup', 'view-user-direct'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(viewId).classList.remove('hidden');
+        }
+
+        // SETUP SCAN PERTAMA
+        function renderSetupView(tagId) {
+            showView('view-setup');
+            document.getElementById('setup-tag-id').value = tagId;
+
+            const setupForm = document.getElementById('form-setup');
+            setupForm.onsubmit = async (e) => {
+                e.preventDefault();
+                if (!currentUser) return;
+
+                const storeName = document.getElementById('setup-store-name').value.trim();
+                let reviewUrl = document.getElementById('setup-review-url').value.trim();
+                const password = document.getElementById('setup-password').value;
+
+                if (!reviewUrl.startsWith('http://') && !reviewUrl.startsWith('https://')) {
+                    reviewUrl = 'https://' + reviewUrl;
+                }
+
+                const btn = document.getElementById('btn-save-setup');
+                btn.disabled = true;
+                btn.innerHTML = `<div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full google-spinner"></div> Menyimpan...`;
+
+                try {
+                    const tagDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'tags', tagId.toLowerCase());
+                    const tagData = {
+                        tagId: tagId.toLowerCase(),
+                        storeName: storeName,
+                        reviewUrl: reviewUrl,
+                        password: password,
+                        createdAt: new Date().toISOString(),
+                        isConfigured: true
+                    };
+
+                    await setDoc(tagDocRef, tagData);
+                    showToast("Tag berhasil diaktifkan!");
+                    
+                    saveTagToDevice(tagData.tagId, tagData.storeName);
+                    currentTagData = tagData;
+                    renderRedirectView(tagData);
+
+                } catch (err) {
+                    showToast("Gagal menyimpan data tag.", "error");
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i> Simpan & Aktifkan Tag Ini`;
+                    lucide.createIcons();
+                }
+            };
+        }
+
+        // REDIRECT SCAN BERIKUTNYA
+        function renderRedirectView(data) {
+            showView('view-redirect');
+            document.getElementById('redirect-store-name').textContent = data.storeName;
+            document.getElementById('btn-manual-redirect').href = data.reviewUrl;
+
+            setTimeout(() => {
+                window.location.href = data.reviewUrl;
+            }, 1500);
+
+            document.getElementById('btn-open-login-modal').onclick = () => {
+                document.getElementById('modal-login').classList.remove('hidden');
+            };
+
+            document.getElementById('btn-close-login').onclick = () => {
+                document.getElementById('modal-login').classList.add('hidden');
+            };
+
+            document.getElementById('form-login').onsubmit = (e) => {
+                e.preventDefault();
+                const inputPwd = document.getElementById('input-verify-password').value;
+                if (inputPwd === data.password) {
+                    document.getElementById('modal-login').classList.add('hidden');
+                    document.getElementById('input-verify-password').value = '';
+                    openEditModal(data);
+                } else {
+                    showToast("Sandi Tag Salah!", "error");
+                }
+            };
+        }
+
+        // MODAL EDIT
+        function openEditModal(data) {
+            document.getElementById('modal-edit').classList.remove('hidden');
+            document.getElementById('edit-store-name').value = data.storeName;
+            document.getElementById('edit-review-url').value = data.reviewUrl;
+
+            document.getElementById('btn-close-edit').onclick = () => {
+                document.getElementById('modal-edit').classList.add('hidden');
+            };
+
+            document.getElementById('form-edit').onsubmit = async (e) => {
+                e.preventDefault();
+                if (!currentUser) return;
+
+                const newStoreName = document.getElementById('edit-store-name').value.trim();
+                let newReviewUrl = document.getElementById('edit-review-url').value.trim();
+
+                if (!newReviewUrl.startsWith('http://') && !newReviewUrl.startsWith('https://')) {
+                    newReviewUrl = 'https://' + newReviewUrl;
+                }
+
+                try {
+                    const tagDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'tags', data.tagId);
+                    await setDoc(tagDocRef, {
+                        ...data,
+                        storeName: newStoreName,
+                        reviewUrl: newReviewUrl,
+                        updatedAt: new Date().toISOString()
+                    });
+
+                    showToast("Pengaturan tag diperbarui!");
+                    document.getElementById('modal-edit').classList.add('hidden');
+                    
+                    saveTagToDevice(data.tagId, newStoreName);
+                    currentTagData.storeName = newStoreName;
+                    currentTagData.reviewUrl = newReviewUrl;
+                    renderRedirectView(currentTagData);
+
+                } catch (err) {
+                    showToast("Gagal memperbarui tag.", "error");
+                }
+            };
+
+            document.getElementById('btn-delete-tag').onclick = async () => {
+                if (!currentUser) return;
+                try {
+                    const tagDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'tags', data.tagId);
+                    await deleteDoc(tagDocRef);
+                    showToast("Tag di-reset!");
+                    document.getElementById('modal-edit').classList.add('hidden');
+                    renderSetupView(data.tagId);
+                } catch (err) {
+                    showToast("Gagal menghapus tag.", "error");
+                }
+            };
+        }
+
+        // USER DIRECT FORM (ID & SANDI)
+        function setupUserDirectForm() {
+            document.getElementById('form-tag-lookup').onsubmit = async (e) => {
+                e.preventDefault();
+                const lookupId = document.getElementById('lookup-tag-id').value.trim().toLowerCase();
+                const lookupPwd = document.getElementById('lookup-tag-password').value;
+
+                try {
+                    const tagDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'tags', lookupId);
+                    const tagSnap = await getDoc(tagDocRef);
+
+                    if (!tagSnap.exists()) {
+                        showToast("ID Tag tidak ditemukan!", "error");
+                        return;
+                    }
+
+                    const data = tagSnap.data();
+                    if (data.password === lookupPwd) {
+                        saveTagToDevice(data.tagId, data.storeName);
+                        
+                        // Tampilkan kontainer tag tersimpan setelah ID dan Sandi terverifikasi
+                        const savedContainer = document.getElementById('container-saved-tags');
+                        if (savedContainer) {
+                            savedContainer.classList.remove('hidden');
+                        }
+                        renderSavedTagsList();
+
+                        openEditModal(data);
+                    } else {
+                        showToast("Sandi Tag Salah!", "error");
+                    }
+                } catch (err) {
+                    showToast("Gagal mencari tag.", "error");
+                }
+            };
+        }
+
+        function saveTagToDevice(tagId, storeName) {
+            let saved = JSON.parse(localStorage.getItem('my_gmap_tags') || '[]');
+            saved = saved.filter(item => item.tagId !== tagId);
+            saved.unshift({ tagId, storeName });
+            localStorage.setItem('my_gmap_tags', JSON.stringify(saved.slice(0, 10)));
+        }
+
+        function renderSavedTagsList() {
+            const listEl = document.getElementById('user-saved-tags-list');
+            const saved = JSON.parse(localStorage.getItem('my_gmap_tags') || '[]');
+
+            if (saved.length === 0) {
+                listEl.innerHTML = `<p class="text-slate-400 italic text-center py-2">Belum ada tag yang dibuka di HP ini.</p>`;
+                return;
+            }
+
+            listEl.innerHTML = saved.map(item => `
+                <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
+                    <div class="truncate">
+                        <span class="font-mono font-bold text-blue-600">#${escapeHtml(item.tagId)}</span>
+                        <span class="text-slate-800 font-medium ml-1">${escapeHtml(item.storeName)}</span>
+                    </div>
+                    <a href="?tag=${item.tagId}" class="px-2 py-1 bg-white hover:bg-slate-100 text-xs text-slate-700 rounded-lg transition border border-slate-200 shrink-0 font-semibold">
+                        Buka Tag
+                    </a>
+                </div>
+            `).join('');
+        }
+
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastContent = document.getElementById('toast-content');
+            document.getElementById('toast-message').textContent = msg;
+
+            if (type === 'error') {
+                toastContent.className = "px-4 py-2.5 rounded-full shadow-xl text-white text-xs font-semibold flex items-center gap-2 bg-[#ea4335]";
+            } else {
+                toastContent.className = "px-4 py-2.5 rounded-full shadow-xl text-white text-xs font-semibold flex items-center gap-2 bg-slate-900";
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            return (str || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+    </script>
+</body>
+</html>
